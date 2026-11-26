@@ -270,7 +270,6 @@ function Comparison() {
               <dl className="grid gap-2.5 sm:grid-cols-2">
                 {[
                   ["Best to grow", formatCropText(recommendation.agent_report.verdict.best_crop_to_grow)],
-                  ["Best to sell", formatCropText(recommendation.agent_report.verdict.best_crop_to_sell)],
                   ["Suggested rotation", suggestedRotationValue],
                   ["Best overall", formatCropText(recommendation.agent_report.verdict.best_overall_crop)],
                 ].map(
@@ -309,12 +308,11 @@ function Comparison() {
           )}
 
           {teamTab === "specialists" && (
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
               {(
                 [
                   ["Climate Specialist", recommendation.agent_report.climate],
                   ["Soil & Rotation Specialist", recommendation.agent_report.soil],
-                  ["Market Specialist", recommendation.agent_report.market],
                 ] as const
               ).map(([name, agent]) => (
                 <article key={name} className="flex flex-col rounded-xl border border-navy/10 bg-white/90 p-4 shadow-xs">
@@ -398,7 +396,7 @@ function Comparison() {
             {source === "saved-demo"
               ? "These are saved demo scores, not results for your marked field."
               : farm === "custom"
-                ? "Climate uses NASA POWER for your pin. Soil and market scores are regional estimates, not field measurements."
+                ? "Climate uses NASA POWER for your pin. Soil scores are regional estimates, not field measurements."
                 : "Scores use sample farm data for this example."}
           </p>
           {recommendation.data_notes.length > 0 && (

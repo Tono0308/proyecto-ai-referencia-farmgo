@@ -12,7 +12,7 @@ interface Message {
 const QUICK_QUESTIONS = [
   "Why add a cover crop?",
   "How does rotation help save water?",
-  "Tell me about Texas peanut prices",
+  "How does crop rotation protect soil?",
   "How does soil pH affect my crops?",
 ];
 
@@ -23,7 +23,7 @@ export default function BluebyChatWidget() {
     {
       role: "assistant",
       content:
-        "Hi! I’m Blueby, your AI farming companion. Ask me anything about crop rotations, NASA weather data, soil moisture, or Texas commodity markets.",
+        "Hi! I’m Blueby, your AI farming companion. Ask me anything about crop rotations, NASA weather data, or soil health.",
     },
   ]);
   const [loading, setLoading] = useState(false);

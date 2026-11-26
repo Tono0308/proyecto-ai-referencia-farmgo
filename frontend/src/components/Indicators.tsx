@@ -55,12 +55,6 @@ export default function Indicators({
         score={scores.soil}
         compact={compact}
       />
-      <Indicator
-        label="Market"
-        meaning="Example crop demand and earning potential, before costs."
-        score={scores.market}
-        compact={compact}
-      />
     </ul>
   );
 }

@@ -9,12 +9,12 @@
 
 Farmers worldwide face shifting temperatures, irregular rainfall, extreme heat, and degrading soil health. Choosing the right crop rotation is critical to conserve water, restore nutrients, interrupt pest cycles, and ensure long-term farm resilience.
 
-**FarmGo** is a decision-support platform designed for farmers, agronomists, and agricultural extension services. By combining **NASA Earth observations**, **USDA soil databases**, **NASS market economics**, and a collaborative **Multi-Agent AI Debate Pipeline (powered by Groq)**, FarmGo evaluates multi-year rotation scenarios tailored to farmer priorities:
+**FarmGo** is a decision-support platform designed for farmers, agronomists, and agricultural extension services. By combining **NASA Earth observations**, **USDA soil databases**, and a collaborative **Multi-Agent AI Debate Pipeline (powered by Groq)**, FarmGo evaluates multi-year rotation scenarios tailored to farmer priorities:
 
 - **Water Saving** — Optimizes drought-hardy crops, reduces seasonal irrigation demand.
 - **Soil Health** — Prioritizes legume nitrogen fixation, organic matter enhancement, and erosion control.
-- **Profit** — Balances high gross-margin crops with market risk management.
-- **Balanced** — Holistically balances soil biology, climate risks, and revenue stability.
+- **Profit** — Favors resilient rotations with reliable climate fit and soil conditions.
+- **Balanced** — Holistically balances soil biology, climate risks, and crop resilience.
 
 ---
 
@@ -32,9 +32,9 @@ Farmers worldwide face shifting temperatures, irregular rainfall, extreme heat, 
                        ▼                                          ▼
      ┌───────────────────────────────────┐      ┌───────────────────────────────────┐
      │     NASA & USDA DATA FETCHERS     │      │   DETERMINISTIC SCORING ENGINE    │
-     │  • NASA POWER (Solar/Temp/Rain)   │      │  • Multi-factor agronomic scoring │
-     │  • USDA SSURGO (Soil SDA API)     │      │  • 3-season rotation comparisons  │
-     │  • USDA NASS (Yield & Prices)     │      │  • Rule-based penalty/bonus system│
+      │  • NASA POWER (Solar/Temp/Rain)   │      │  • Multi-factor agronomic scoring │
+      │  • USDA SSURGO (Soil SDA API)     │      │  • 3-season rotation comparisons  │
+      │  • Crop & rotation catalogs        │      │  • Rule-based penalty/bonus system│
      └─────────────────┬─────────────────┘      └─────────────────┬─────────────────┘
                        │                                          │
                        └─────────────────────┬────────────────────┘
@@ -45,19 +45,16 @@ Farmers worldwide face shifting temperatures, irregular rainfall, extreme heat, 
                  │   Climate Agent (gpt-oss-20b)                       │
                  │      ↳ Evaluates heat stress, rainfall & drought risk  │
                  │                                                        │
-                 │   Soil & Rotation Agent (qwen3.8-27b)               │
-                 │      ↳ Analyzes root depth, nitrogen fixation, texture │
-                 │                                                        │
-                 │   Market Agent (gpt-oss-20b)                        │
-                 │      ↳ Projects commodity prices, yields & revenues    │
-                 │                                                        │
-                 │   Agronomic Judge (gpt-oss-120b)                    │
+                  │   Soil & Rotation Agent (qwen3.8-27b)               │
+                  │      ↳ Analyzes root depth, nitrogen fixation, texture │
+                  │                                                        │
+                  │   Agronomic Judge (gpt-oss-120b)                    │
                  │      ↳ Synthesizes specialist arguments into verdict   │
                  └───────────────────────────┬────────────────────────────┘
                                              ▼
                  ┌────────────────────────────────────────────────────────┐
                  │                 FARMER-CENTERED OUTPUT                 │
-                 │   • Best Crop to Grow & Best Crop to Sell              │
+                  │   • Best Crop to Grow                                   │
                  │   • Recommended 3-Season Crop Rotation Sequence        │
                  │   • Scientific Evidence, Benefits & Data Gaps          │
                  │   • Verified Crop Profiles (USDA PLANTS & AgriLife)    │
@@ -73,7 +70,6 @@ Farmers worldwide face shifting temperatures, irregular rainfall, extreme heat, 
 | **NASA POWER** *(Agroclimatology)* | `T2M`, `T2M_MAX`, `T2M_MIN`, `PRECTOTCORR`, `GWETROOT`, `ALLSKY_SFC_SW_DWN` | Temperature trends, extreme heat events, seasonal rainfall, and root-zone soil moisture indicators. |
 | **USDA SSURGO SDA** *(Soil Data Access)* | Soil texture, drainage class, slope %, organic matter %, erodibility factor $K$ | Assesses compaction risk, infiltration capacity, erosion vulnerability, and nutrient holding capacity. |
 | **Texas A&M AgriLife & USDA PLANTS** | Verified crop traits: drought tolerance, min/max water (mm), root depth, nitrogen fixation | Validated crop physiological envelopes for Cotton, Sorghum, Corn, Wheat, Soybean, Peanut, and Cover Crops. |
-| **USDA NASS QuickStats** | Historical yields, regional commodity prices, price trends | Revenue per acre estimates and gross margin projections under regional market conditions. |
 
 ---
 
@@ -83,8 +79,7 @@ FarmGo goes beyond static statistical scoring by deploying an autonomous multi-a
 
 1. **Climate Specialist Agent:** Analyzes agroclimatic conditions using NASA POWER satellite observations, penalizing water-demanding crops during projected deficit months.
 2. **Soil & Rotation Specialist Agent:** Considers the farmer's current crop baseline, organic matter replenishment, and legume-cereal rotation sequences to break pest cycles.
-3. **Market Specialist Agent:** Dynamically evaluates gross revenue per acre and market volatility based on the farmer's selected priority.
-4. **Independent Agronomic Judge:** Mediates between conflicting specialist priorities (e.g., high-revenue crops that deplete water vs. low-revenue cover crops that restore soil) to produce an actionable, consensus verdict.
+3. **Independent Agronomic Judge:** Synthesizes the climate and soil specialists into an actionable consensus verdict based on the farmer's selected priority.
 
 ---
 
@@ -130,7 +125,7 @@ source venv/bin/activate
 pip install -r backend/requirements.txt
 
 # Run backend test suite (20 core tests)
-pytest backend/tests/test_soil.py backend/tests/test_scoring.py backend/tests/test_crops.py backend/tests/test_market.py backend/tests/test_contracts.py backend/tests/test_location_analysis.py -v
+pytest backend/tests/test_soil.py backend/tests/test_scoring.py backend/tests/test_crops.py backend/tests/test_contracts.py backend/tests/test_location_analysis.py -v
 
 # Start FastAPI server (Port 8000)
 cd backend
@@ -152,7 +147,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
 - **Decision-Support Tool:** FarmGo is designed as a supportive decision tool, **not** a replacement for on-the-ground farmer judgment, soil sample laboratory testing, or local agricultural extension expertise.
 - **Satellite & Model Resolution:** Satellite products (such as NASA POWER root-zone soil moisture models) represent regional approximations (0.5° grid cells) and may differ from localized micro-topography.
-- **Market Dynamics:** Prices and yields are based on regional USDA NASS state-level baselines; localized contract pricing and direct input costs (fertilizer, seed, diesel) should be verified locally.
+- **Local Inputs:** Soil scores come from preliminary catalog traits, not field measurements; fertilizer rates, seed costs, and planting dates should be verified locally.
 
 ---
 
@@ -169,5 +164,5 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
 **Special Acknowledgments:**
 - **NASA Earth Science Division** & NASA POWER Project for accessible open-access Earth observations.
-- **USDA NRCS & USDA NASS** for open soil and agronomic datasets.
+- **USDA NRCS** for open soil conservation datasets.
 - **Texas A&M AgriLife Extension** for crop management guidelines.

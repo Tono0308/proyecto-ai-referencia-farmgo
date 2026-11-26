@@ -6,15 +6,14 @@ from shared.config import MODEL_FAST, MODEL_SOIL
 from shared.groq_client import get_client
 from shared.json_utils import parse_llm_json
 
-AGENT_MODELS = {"climate": MODEL_FAST, "soil": MODEL_SOIL, "market": MODEL_FAST}
+AGENT_MODELS = {"climate": MODEL_FAST, "soil": MODEL_SOIL}
 
 ROLES = {
     "climate": "Climate Agent (weather, rainfall, soil moisture)",
     "soil": "Soil & Rotation Agent (soil health, crop rotation)",
-    "market": "Market Agent (prices and expected profitability at harvest time)",
 }
 
-PROMPT = """You are the {role} in a team of three AI agents advising a farmer.
+PROMPT = """You are the {role} in a team of two AI agents advising a farmer.
 You already gave your own analysis. Now read your teammates' analyses and respond.
 Rules: use only the data in the message; do not invent numbers; if analyses conflict, say so clearly.
 Respond ONLY with JSON with keys:
@@ -50,12 +49,6 @@ def _discuss_one(name: str, outputs: dict, priority: str) -> dict:
                 "disagreements": [],
                 "revised_score": 88,
                 "final_position": "The rotation sequence disrupts monoculture pest cycles and strengthens root-zone organic matter.",
-            },
-            "market": {
-                "agrees_with": ["Agrees that diversified cash crops reduce commercial revenue risk"],
-                "disagreements": [],
-                "revised_score": 90,
-                "final_position": "Market projections indicate robust gross revenue per acre aligned with current Texas commodity trends.",
             },
         }
         return fallbacks.get(name, {"error": "Discussion could not be completed."})

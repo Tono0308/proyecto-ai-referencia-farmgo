@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from contracts import (
-    ClimateMetrics, LLMOutput, MarketMetrics, RecommendRequest,
+    ClimateMetrics, LLMOutput, RecommendRequest,
     RecommendResponse, ScoredRotation, SoilRotationMetrics,
 )
 
@@ -19,7 +19,6 @@ MODELS = {
     "recommend_response": RecommendResponse,
     "climate_metrics": ClimateMetrics,
     "soil_rotation_metrics": SoilRotationMetrics,
-    "market_metrics": MarketMetrics,
     "scored_rotation": ScoredRotation,
     "llm_output": LLMOutput,
 }

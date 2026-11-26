@@ -28,12 +28,6 @@
           "title": "Soil",
           "type": "number"
         },
-        "market": {
-          "maximum": 100,
-          "minimum": 0,
-          "title": "Market",
-          "type": "number"
-        },
         "total": {
           "maximum": 100,
           "minimum": 0,
@@ -44,7 +38,6 @@
       "required": [
         "climate",
         "soil",
-        "market",
         "total"
       ],
       "title": "DimensionScores",

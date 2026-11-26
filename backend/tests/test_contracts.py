@@ -31,7 +31,7 @@ def test_mock_totals_match_weights():
     resp = RecommendResponse(**load("data/mocks/recommend_farm_1.json"))
     w = PRIORITY_WEIGHTS[resp.priority]
     for r in resp.rotations:
-        expected = r.scores.climate * w["climate"] + r.scores.soil * w["soil"] + r.scores.market * w["market"]
+        expected = r.scores.climate * w["climate"] + r.scores.soil * w["soil"]
         assert abs(r.scores.total - expected) <= 0.15, r.id
 
 

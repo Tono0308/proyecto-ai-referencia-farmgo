@@ -22,13 +22,10 @@ except ImportError:
 
 from app.contracts import (
     PRIORITY_WEIGHTS,
-    CropId,
-    MarketMetrics,
     RecommendRequest,
     RecommendResponse,
 )
 from app.location_analysis import recommend_for_location
-from app.services.market_service import get_market_metrics
 from orchestrator.pipeline import run_pipeline
 
 ROOT = Path(__file__).resolve().parents[2]  # raiz del repo
@@ -146,13 +143,13 @@ async def recommend(req: RecommendRequest) -> RecommendResponse:
     rotations = []
     for r in resp.rotations:
         s = r.scores
-        total = round(s.climate * w["climate"] + s.soil * w["soil"] + s.market * w["market"], 1)
+        total = round(s.climate * w["climate"] + s.soil * w["soil"], 1)
         if r.is_current:
             baseline_matches = r.sequence == req.current_crops
             baseline_scores = (
                 s.model_copy(update={"total": total})
                 if baseline_matches
-                else s.model_copy(update={"climate": 0, "soil": 0, "market": 0, "total": 0})
+                else s.model_copy(update={"climate": 0, "soil": 0, "total": 0})
             )
             rotations.append(
                 r.model_copy(
@@ -185,11 +182,3 @@ async def recommend(req: RecommendRequest) -> RecommendResponse:
             "best_rotation_id": best.id,
         }
     )
-
-@app.get("/market", response_model=MarketMetrics)
-def market(crops: str = "corn,cotton,sorghum,soybean,wheat,peanut,oats_cover") -> MarketMetrics:
-    try:
-        ids = [CropId(c.strip()) for c in crops.split(",")]
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Cultivo desconocido")
-    return get_market_metrics(ids)

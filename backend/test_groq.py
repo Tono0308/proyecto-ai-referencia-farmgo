@@ -4,7 +4,7 @@ from chatbot import client, MAIN_MODEL, GATE_MODEL, TOOLS
 
 MSGS = [
     {"role": "system", "content": "You are a test."},
-    {"role": "user", "content": "How have sorghum prices changed in Texas?"},
+    {"role": "user", "content": "How does rainfall affect sorghum in Texas?"},
 ]
 
 

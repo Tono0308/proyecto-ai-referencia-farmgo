@@ -8,10 +8,10 @@
       "label": "Example current rotation (from CropScape)",
       "sequence": ["cotton", "cotton", "cotton"],
       "is_current": true,
-      "scores": { "climate": 62, "soil": 48, "market": 80, "total": 61.9 },
+      "scores": { "climate": 62, "soil": 48, "total": 58.5 },
       "why": "Keeps a crop with high water needs and does not include ground cover between growing seasons.",
       "evidence": ["Dry months per year: 5", "Low fall NDVI (bare field)"],
-      "benefits": ["Familiar income source for the farmer"],
+      "benefits": ["Familiar crop for the farmer"],
       "gaps": ["The farm's irrigation system is unknown"],
       "risks": ["Check this plan with a local agricultural extension specialist"]
     },
@@ -20,11 +20,11 @@
       "label": "Suggested rotation A",
       "sequence": ["sorghum", "soybean", "oats_cover"],
       "is_current": false,
-      "scores": { "climate": 88, "soil": 85, "market": 70, "total": 84.7 },
+      "scores": { "climate": 88, "soil": 85, "total": 87.3 },
       "why": "Includes drought-tolerant sorghum, a nitrogen-fixing legume, and a cover crop for bare soil between growing seasons.",
       "evidence": ["Modeled soil moisture is low in summer", "The slope may have erosion risk"],
       "benefits": ["May use less water", "May add organic matter"],
-      "gaps": ["County-level soybean prices are not available"],
+      "gaps": ["Soil traits come from a regional catalog, not a field sample"],
       "risks": ["Check planting dates with a local specialist"]
     },
     {
@@ -32,10 +32,10 @@
       "label": "Suggested rotation B",
       "sequence": ["wheat", "peanut", "forage_grass"],
       "is_current": false,
-      "scores": { "climate": 80, "soil": 78, "market": 75, "total": 78.9 },
-      "why": "Balances income potential and soil health, with forage as a possible additional source of income.",
-      "evidence": ["Historical yields from USDA NASS"],
-      "benefits": ["Forage may provide additional income"],
+      "scores": { "climate": 80, "soil": 78, "total": 79.5 },
+      "why": "Balances drought resilience and soil cover, with forage as a possible additional soil-building crop.",
+      "evidence": ["Dry months per year: 5", "Includes a legume and a cover crop"],
+      "benefits": ["Forage may support soil cover and livestock feed"],
       "gaps": ["Production costs are not included"],
       "risks": ["Check that the required equipment is available"]
     }
@@ -43,7 +43,7 @@
   "data_notes": [
     "NASA POWER soil moisture is modeled, not directly observed by satellite.",
     "Values in this file are test data, not measurements from a specific farm.",
-    "Live climate, soil, satellite, and local market data are not connected yet."
+    "Live climate and regional soil data are not connected yet."
   ],
   "disclaimer": "This tool supports farm decisions; it does not replace advice from a local agricultural expert.",
   "agent_report": null

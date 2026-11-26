@@ -16,18 +16,16 @@ def test_pipeline_returns_agent_analyses_discussion_and_final_verdict():
         "soilScore": 76,
         "reasons": ["Includes a legume"],
     }
-    market = {"bestMarketCrop": "Cotton", "marketScore": 68, "reasons": ["Texas-wide data"]}
     discussion = {
         name: {
             "agrees_with": ["Review water needs"],
             "disagreements": [],
             "final_position": "Sorghum is a reasonable option.",
         }
-        for name in ("climate", "soil", "market")
+        for name in ("climate", "soil")
     }
     judge = {
         "bestCropToGrow": "Sorghum",
-        "bestCropToSell": "Cotton",
         "recommendedRotation": "Sorghum → Soybean",
         "bestOverallCrop": "Sorghum",
         "reasoning": "Sorghum fits the climate results. Check local soil before planting.",
@@ -39,7 +37,6 @@ def test_pipeline_returns_agent_analyses_discussion_and_final_verdict():
     with (
         patch("agents.climate.agent.run", return_value=climate),
         patch("agents.soil.agent.run", return_value=soil),
-        patch("agents.market.agent.run", return_value=market),
         patch("orchestrator.pipeline.discuss", new_callable=AsyncMock, return_value=discussion),
         patch("orchestrator.pipeline.judge", return_value=judge),
     ):
@@ -47,7 +44,7 @@ def test_pipeline_returns_agent_analyses_discussion_and_final_verdict():
 
     assert report.climate.recommendation == "Sorghum"
     assert report.soil.score == 76
-    assert report.market.recommendation == "Cotton"
+    assert set(report.discussion) == {"climate", "soil"}
     assert report.discussion["climate"].position == "Sorghum is a reasonable option."
     assert report.verdict.best_crop_to_grow == "Sorghum"
     assert report.verdict.things_to_consider == ["Confirm local soil conditions."]
@@ -57,12 +54,10 @@ def test_pipeline_returns_agent_analyses_discussion_and_final_verdict():
 def test_pipeline_marks_fallback_verdict_low_confidence():
     climate = {"candidateCrops": ["Sorghum"], "climateScore": 82, "reasons": []}
     soil = {"recommendedRotation": "Sorghum → Soybean", "soilScore": 76, "reasons": []}
-    market = {"bestMarketCrop": "Cotton", "marketScore": 68, "reasons": []}
 
     with (
         patch("agents.climate.agent.run", return_value=climate),
         patch("agents.soil.agent.run", return_value=soil),
-        patch("agents.market.agent.run", return_value=market),
         patch("orchestrator.pipeline.discuss", new_callable=AsyncMock, return_value={}),
         patch("orchestrator.pipeline.judge", side_effect=RuntimeError("judge unavailable")),
     ):

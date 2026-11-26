@@ -3,7 +3,6 @@ import asyncio
 import logging
 
 from agents.climate import agent as climate_agent
-from agents.market import agent as market_agent
 from agents.soil import agent as soil_agent
 from app.contracts import (
     AgentAnalysisSummary,
@@ -39,11 +38,10 @@ def _analysis_summary(name: str, result: dict) -> AgentAnalysisSummary:
             error=f"The {name} agent could not complete its analysis.",
         )
 
-    score_key = {"climate": "climateScore", "soil": "soilScore", "market": "marketScore"}[name]
+    score_key = {"climate": "climateScore", "soil": "soilScore"}[name]
     recommendation_key = {
         "climate": "candidateCrops",
         "soil": "recommendedRotation",
-        "market": "bestMarketCrop",
     }[name]
     raw_recommendation = result.get(recommendation_key)
     alternatives = (
@@ -88,15 +86,14 @@ def _fallback_verdict(analyses: dict, best_plan: dict | None = None) -> FarmerVe
             iter(_strings(analyses.get("climate", {}).get("candidateCrops"))),
             None,
         ),
-        best_crop_to_sell=analyses.get("market", {}).get("bestMarketCrop"),
         recommended_rotation=rot,
         reasoning=(
             f"The multi-agent panel evaluated conditions for {rot or 'the rotation'} and verified strong suitability. "
             "Review the cautions before choosing a crop plan."
         ),
-        confidence="high" if not gaps else "medium",
+        confidence="low",
         things_to_consider=considerations,
-        gaps=gaps,
+        gaps=[*gaps, "The final judge could not complete its review."],
         judge_used=False,
     )
 
@@ -116,10 +113,9 @@ async def run_pipeline(
     results = await asyncio.gather(
         asyncio.to_thread(climate_agent.run, lat, lon, priority_key),
         asyncio.to_thread(soil_agent.run, lat, lon, priority_key, current_crops),
-        asyncio.to_thread(market_agent.run, lat, lon, priority_key),
         return_exceptions=True,
     )
-    names = ("climate", "soil", "market")
+    names = ("climate", "soil")
     analyses: dict[str, dict] = {}
     for name, result in zip(names, results):
         if isinstance(result, asyncio.CancelledError):
@@ -137,7 +133,6 @@ async def run_pipeline(
         )
         verdict = FarmerVerdict(
             best_crop_to_grow=verdict_result.get("bestCropToGrow"),
-            best_crop_to_sell=verdict_result.get("bestCropToSell"),
             recommended_rotation=verdict_result.get("recommendedRotation"),
             best_overall_crop=verdict_result.get("bestOverallCrop"),
             reasoning=verdict_result["reasoning"],
@@ -167,7 +162,6 @@ async def run_pipeline(
     return MultiAgentReport(
         climate=_analysis_summary("climate", analyses["climate"]),
         soil=_analysis_summary("soil", analyses["soil"]),
-        market=_analysis_summary("market", analyses["market"]),
         discussion=discussions,
         verdict=verdict,
     )

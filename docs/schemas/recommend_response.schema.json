@@ -141,12 +141,6 @@
           "title": "Soil",
           "type": "number"
         },
-        "market": {
-          "maximum": 100,
-          "minimum": 0,
-          "title": "Market",
-          "type": "number"
-        },
         "total": {
           "maximum": 100,
           "minimum": 0,
@@ -157,7 +151,6 @@
       "required": [
         "climate",
         "soil",
-        "market",
         "total"
       ],
       "title": "DimensionScores",
@@ -176,18 +169,6 @@
           ],
           "default": null,
           "title": "Best Crop To Grow"
-        },
-        "best_crop_to_sell": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Best Crop To Sell"
         },
         "recommended_rotation": {
           "anyOf": [
@@ -261,9 +242,6 @@
         "soil": {
           "$ref": "#/$defs/AgentAnalysisSummary"
         },
-        "market": {
-          "$ref": "#/$defs/AgentAnalysisSummary"
-        },
         "discussion": {
           "additionalProperties": {
             "$ref": "#/$defs/AgentDiscussionSummary"
@@ -278,7 +256,6 @@
       "required": [
         "climate",
         "soil",
-        "market",
         "discussion",
         "verdict"
       ],

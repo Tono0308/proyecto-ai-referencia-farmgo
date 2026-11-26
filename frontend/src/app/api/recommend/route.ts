@@ -92,7 +92,7 @@ function savedDemo(request: RecommendRequest, reason: string) {
     currentRotation.label = currentRotation.sequence.length
       ? "Your current crops"
       : "No crops planted yet";
-    currentRotation.scores = { climate: 0, soil: 0, market: 0, total: 0 };
+    currentRotation.scores = { climate: 0, soil: 0, total: 0 };
     currentRotation.why = currentRotation.sequence.length
       ? "Your selected crops are shown as the current baseline; this saved sample does not score them."
       : "No current crops were selected, so this is an empty baseline.";
@@ -103,9 +103,8 @@ function savedDemo(request: RecommendRequest, reason: string) {
   }
   response.rotations = response.rotations.map((rotation) => {
     if (rotation.is_current && rotation.sequence.length === 0) return rotation;
-    const { climate, soil, market } = rotation.scores;
-    const weightedScore =
-      climate * weights.climate + soil * weights.soil + market * weights.market;
+    const { climate, soil } = rotation.scores;
+    const weightedScore = climate * weights.climate + soil * weights.soil;
     const total = Number(weightedScore.toFixed(1));
     return { ...rotation, scores: { ...rotation.scores, total } };
   }) as RecommendResponse["rotations"];
@@ -117,7 +116,7 @@ function savedDemo(request: RecommendRequest, reason: string) {
   response.data_notes = [
     ...response.data_notes,
     reason,
-    "Live climate, soil, satellite, and local market data are not connected for the selected location. These saved examples are from Lubbock.",
+    "Live climate and regional soil data are not connected for the selected location. These saved examples are from Lubbock.",
   ];
 
   return response;

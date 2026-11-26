@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Optional
 
 try:
     from dotenv import load_dotenv
@@ -60,7 +59,7 @@ def _generate_rule_based_explanation(priority: Priority, r: ScoredRotation) -> d
         if reasons:
             why = f"Sugerida para {priority.value}: " + ", ".join(reasons) + "."
         else:
-            why = f"Sugerida para {priority.value}: optimiza el equilibrio entre suelo, clima y mercado regional."
+            why = f"Sugerida para {priority.value}: optimiza el equilibrio entre suelo y clima."
 
     # Evidence: toma hechos reales con cifras cuantificadas de r.facts
     evidence = [f for f in r.facts if any(k in f for k in ["mm", "%", "K=", "$", "NASA", "SSURGO", "meses"])][:3]
@@ -77,15 +76,13 @@ def _generate_rule_based_explanation(priority: Priority, r: ScoredRotation) -> d
         benefits.append("Menor requerimiento hídrico durante la temporada de crecimiento.")
     if "diverse_root_depth" in rules:
         benefits.append("Descompactación del suelo y mejor infiltración por alternancia de raíces profundas y medias.")
-    if "high_gross_margin" in rules:
-        benefits.append("Mayor margen bruto estimado por acre según rendimientos históricos.")
     if not benefits:
-        benefits.append("Diversificación del riesgo agronómico y comercial en la parcela.")
+        benefits.append("Diversificación del riesgo agronómico en la parcela.")
 
     # Gaps
     gaps = [
         "No se conoce el sistema de riego específico (goteo, aspersión o secano) de la parcela.",
-        "Los precios y rendimientos son promedios estatales de Texas, no específicos del condado.",
+        "Los puntajes de suelo se basan en perfiles preliminares del catálogo, no en mediciones de la parcela.",
     ]
 
     # Risks
@@ -124,7 +121,7 @@ def explain_rotations(
                 Eres un agrónomo experto de Texas A&M AgriLife. Redacta una explicación concisa para un agricultor.
                 Prioridad elegida: {priority.value}
                 Rotación: {[c.value for c in r.sequence]} (is_current: {r.is_current})
-                Puntajes: Clima={r.scores.climate}, Suelo={r.scores.soil}, Mercado={r.scores.market}, Total={r.scores.total}
+                Puntajes: Clima={r.scores.climate}, Suelo={r.scores.soil}, Total={r.scores.total}
                 Reglas aplicadas: {r.rules_applied}
                 Hechos objetivos (USA SOLO ESTOS DATOS, NO INVENTES CIFRAS):
                 {json.dumps(r.facts, ensure_ascii=False)}
@@ -132,7 +129,7 @@ def explain_rotations(
                 Responde estrictamente con un JSON con las claves:
                 - "why": resumen en 1 o 2 oraciones de por qué se recomienda o qué caracteriza esta rotación.
                 - "evidence": lista de 2 o 3 hechos concretos tomados de los datos.
-                - "benefits": lista de 2 o 3 beneficios agronómicos o económicos.
+                - "benefits": lista de 2 o 3 beneficios agronómicos.
                 """
                 response = _groq_client.chat.completions.create(
                     model="openai/gpt-oss-20b",
@@ -166,21 +163,3 @@ def explain_rotations(
         )
 
     return results
-
-
-# Mantener compatibilidad hacia atrás con el código que escribió el compañero
-def explain_recommendation(crop, climate_score, soil_score, market_score):
-    if _groq_client:
-        prompt = f"""
-        Climate score: {climate_score}
-        Soil score: {soil_score}
-        Market score: {market_score}
-        Recommended crop: {crop}
-        Explain in 5 bullet points. Do not invent facts. Use only the provided data.
-        """
-        response = _groq_client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[{"role": "user", "content": prompt}],
-        )
-        return response.choices[0].message.content
-    return f"Recomendación para {crop}: puntaje clima {climate_score}, suelo {soil_score}, mercado {market_score}."

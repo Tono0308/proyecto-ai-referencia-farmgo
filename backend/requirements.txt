@@ -7,7 +7,7 @@ pydantic>=2.6
 httpx>=0.27          # llamadas a NASA POWER, SSURGO, CropScape
 
 # ── IA / modelos Groq ──────────────────────────────────────
-groq>=1.7.0          # pipeline multi-agente (climate, soil, market, judge)
+groq>=1.7.0          # pipeline multi-agente (climate, soil, judge)
 
 # ── Tests ─────────────────────────────────────────────────
 pytest>=8.0

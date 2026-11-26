@@ -5,7 +5,7 @@ from chatbot import answer, ChatRequest
 
 CASES = [
     ("How much rain does my farm get per month?", 31.5, -100.4),
-    ("How have sorghum prices changed in Texas?", None, None),
+    ("How does soil health affect my rotation?", None, None),
 ]
 
 

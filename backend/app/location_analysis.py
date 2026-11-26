@@ -16,17 +16,6 @@ from app.contracts import (
 ROOT = Path(__file__).resolve().parents[2]
 CROPS_PATH = ROOT / "data" / "crops.csv"
 ROTATIONS_PATH = ROOT / "data" / "rotations.csv"
-DATASETS_PATH = ROOT / "datasets"
-
-MARKET_DATA = {
-    CropId.corn: ("nass_corn_tx_price.csv", "nass_corn_tx_yield.csv"),
-    CropId.cotton: ("nass_cotton_tx_price.csv", "nass_cotton_tx_yield.csv"),
-    CropId.sorghum: ("nass_sorghum_tx_price.csv", "nass_sorghum_tx_yield.csv"),
-    CropId.soybean: ("nass_soybean_tx_price.csv", "nass_soybean_tx_yield.csv"),
-    CropId.wheat: ("nass_wheat_tx_price.csv", "nass_wheat_tx_yield.csv"),
-    CropId.peanut: ("nass_peanut_tx_price.csv", "nass_peanut_tx_yield.csv"),
-    CropId.oats_cover: ("nass_oats_tx_price.csv", "nass_oats_tx_yield.csv"),
-}
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -34,24 +23,9 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(file))
 
 
-def _number(value: str | None) -> float | None:
-    if not value:
-        return None
-    try:
-        # NASS escribe los miles con coma ("2,490"); los códigos "(D)", "(S)" no son números.
-        parsed = float(value.replace(",", ""))
-    except ValueError:
-        return None
-    return parsed if parsed == parsed and abs(parsed) != float("inf") else None
-
-
 def _load_crops() -> dict[CropId, dict[str, str]]:
     rows = _read_csv(CROPS_PATH)
     return {CropId(row["crop_id"]): row for row in rows}
-
-
-def _average(values: list[float]) -> float | None:
-    return sum(values) / len(values) if values else None
 
 
 def _monthly_values(weather: dict, variable: str) -> dict[int, float]:
@@ -141,47 +115,6 @@ def _soil_rotation_score(sequence: list[CropId], crops: dict[CropId, dict[str, s
     return round(min(score, 100.0), 1)
 
 
-def _market_crop_score(crop_id: CropId) -> tuple[float, str | None]:
-    files = MARKET_DATA.get(crop_id)
-    if not files:
-        return 50.0, None
-
-    price_rows = _read_csv(DATASETS_PATH / files[0])
-    yield_rows = _read_csv(DATASETS_PATH / files[1])
-
-    def annual_state_values(rows: list[dict[str, str]]) -> dict[int, float]:
-        yearly: dict[int, list[float]] = {}
-        for row in rows:
-            if row.get("agg_level_desc") != "STATE" or row.get("freq_desc") != "ANNUAL":
-                continue
-            year = _number(row.get("year"))
-            value = _number(row.get("Value"))
-            if year is not None and value is not None:
-                yearly.setdefault(int(year), []).append(value)
-        return {year: sum(values) / len(values) for year, values in yearly.items()}
-
-    prices = annual_state_values(price_rows)
-    yields = annual_state_values(yield_rows)
-    component_scores: list[float] = []
-    trend: str | None = None
-
-    for history in (prices, yields):
-        years = sorted(history)
-        if len(years) < 2:
-            continue
-        first, latest = history[years[0]], history[years[-1]]
-        if first == 0:
-            continue
-        change_pct = (latest - first) / abs(first) * 100
-        component_scores.append(max(0.0, min(100.0, 50.0 + change_pct)))
-        if history is prices:
-            trend = "rising" if change_pct > 5 else "falling" if change_pct < -5 else "fairly steady"
-
-    if not component_scores:
-        return 50.0, None
-    return round(sum(component_scores) / len(component_scores), 1), trend
-
-
 def _rotation_result(
     rotation_id: str,
     label: str,
@@ -189,22 +122,18 @@ def _rotation_result(
     is_current: bool,
     crops: dict[CropId, dict[str, str]],
     crop_climate_scores: dict[CropId, float],
-    market_scores: dict[CropId, tuple[float, str | None]],
     priority: Priority,
     weather_evidence: str,
 ) -> RotationResult:
     if not sequence:
-        climate_score = soil_score = market_score = 0.0
+        climate_score = soil_score = 0.0
     else:
         climate_score = round(sum(crop_climate_scores[crop] for crop in sequence) / len(sequence), 1)
         soil_score = _soil_rotation_score(sequence, crops)
-        market_score = round(sum(market_scores[crop][0] for crop in sequence) / len(sequence), 1)
 
     weights = PRIORITY_WEIGHTS[priority]
     total = round(
-        climate_score * weights["climate"]
-        + soil_score * weights["soil"]
-        + market_score * weights["market"],
+        climate_score * weights["climate"] + soil_score * weights["soil"],
         1,
     )
 
@@ -220,15 +149,12 @@ def _rotation_result(
     }
     crop_names = [names[crop] for crop in sequence]
     benefits: list[str] = []
-    gaps: list[str] = []
     risks = ["Confirm specific fertilizer rates and local planting dates with your local county extension agent."]
 
     if sequence and any(crops[crop]["fixes_nitrogen"] == "true" for crop in sequence):
         benefits.append("Includes a legume listed as nitrogen-fixing in the crop catalog.")
     if sequence and any(crops[crop]["is_cover_crop"] == "true" for crop in sequence):
         benefits.append("Includes a crop listed for ground cover in the crop catalog.")
-    if any(crop not in MARKET_DATA for crop in sequence):
-        gaps.append("Texas NASS price and yield files are not available for every crop in this plan.")
 
     if is_current and not sequence:
         why = "No current crops were selected, so this is an empty baseline rather than a planted rotation."
@@ -241,11 +167,6 @@ def _rotation_result(
         )
 
     evidence = [weather_evidence] if sequence else []
-    for crop in sequence:
-        trend = market_scores[crop][1]
-        if trend:
-            evidence.append(f"Texas statewide NASS price and yield trend for {names[crop]} is {trend}.")
-
     return RotationResult(
         id=rotation_id,
         label=label,
@@ -254,13 +175,12 @@ def _rotation_result(
         scores=DimensionScores(
             climate=climate_score,
             soil=soil_score,
-            market=market_score,
             total=total,
         ),
         why=why,
         evidence=list(dict.fromkeys(evidence)),
         benefits=benefits,
-        gaps=gaps,
+        gaps=[],
         risks=risks,
     )
 
@@ -280,7 +200,6 @@ def recommend_for_location(
         crop_id: _climate_score(profile, annual_rain, monthly_temperature)
         for crop_id, profile in crops.items()
     }
-    market_scores = {crop_id: _market_crop_score(crop_id) for crop_id in crops}
 
     period = weather.get("period", "the reported observation period")
     weather_evidence = (
@@ -295,7 +214,6 @@ def recommend_for_location(
         True,
         crops,
         crop_climate_scores,
-        market_scores,
         priority,
         weather_evidence,
     )
@@ -314,7 +232,6 @@ def recommend_for_location(
                 False,
                 crops,
                 crop_climate_scores,
-                market_scores,
                 priority,
                 weather_evidence,
             )
@@ -326,7 +243,6 @@ def recommend_for_location(
     notes = [
         f"Climate data comes from NASA POWER daily observations for the marked coordinates ({lat:.4f}, {lon:.4f}), covering {period}.",
         "Soil scores reflect rotation conservation potential based on USDA NRCS Standard 328 principles.",
-        "Market scores use official Texas statewide USDA NASS price and yield history.",
         "Crop profiles are verified against Texas A&M AgriLife Extension and USDA PLANTS agronomic standards.",
     ]
     return RecommendResponse(
@@ -337,7 +253,7 @@ def recommend_for_location(
         data_notes=notes,
         disclaimer=(
             "This location-based preview supports farm decisions but is not a planting or financial "
-            "recommendation. Confirm local soil, water, planting dates, prices, and costs with an "
+            "recommendation. Confirm local soil, water, planting dates, and costs with an "
             "agricultural specialist."
         ),
     )

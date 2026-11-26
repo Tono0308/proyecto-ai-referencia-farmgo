@@ -12,14 +12,11 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
-from typing import Optional
-
 from app.contracts import (
     PRIORITY_WEIGHTS,
     ClimateMetrics,
     CropId,
     DimensionScores,
-    MarketMetrics,
     Priority,
     ScoredRotation,
     SoilRotationMetrics,
@@ -257,61 +254,6 @@ def _score_climate_dimension(
     return round(_clamp(score, 15.0, 98.0), 1), rules, facts
 
 
-def _score_market_dimension(
-    sequence: list[CropId],
-    crops_cat: dict[str, dict],
-    market: MarketMetrics,
-) -> tuple[float, list[str], list[str]]:
-    """
-    Calcula el puntaje de mercado (0-100) según ingresos brutos por acre y tendencias de precios de NASS.
-    """
-    score = 60.0
-    rules: list[str] = []
-    facts: list[str] = []
-
-    revenues: list[float] = []
-    up_trends = 0
-    down_trends = 0
-
-    for c in sequence:
-        m_info = market.crops.get(c)
-        if m_info and m_info.revenue_per_acre is not None:
-            revenues.append(m_info.revenue_per_acre)
-            if m_info.price_trend == "up":
-                up_trends += 1
-            elif m_info.price_trend == "down":
-                down_trends += 1
-        elif crops_cat.get(c.value, {}).get("is_forage") == "true":
-            # Forraje aporta valor suplementario aunque no esté en el grano comercial directo
-            rules.append("forage_supplemental_income")
-            facts.append("Generación de forraje como fuente de ingreso suplementario o ahorro en alimentación pecuaria.")
-
-    if revenues:
-        avg_rev = sum(revenues) / len(revenues)
-        facts.append(f"Ingreso bruto promedio estimado por acre: ${round(avg_rev, 2)} USD/acre (USDA NASS).")
-        # Escalar ingreso típico de Texas ($200 - $800/acre)
-        if avg_rev >= 600:
-            score += 20.0
-            rules.append("high_gross_margin")
-        elif avg_rev >= 400:
-            score += 10.0
-        elif avg_rev < 250:
-            score -= 10.0
-    else:
-        facts.append("Sin datos completos de ingreso por acre para todos los cultivos en NASS.")
-
-    if up_trends > 0:
-        score += 8.0
-        rules.append("positive_price_trend")
-        facts.append("Tendencia de precios favorable en mercado regional de Texas.")
-    if down_trends > 0:
-        score -= 8.0
-        rules.append("downward_price_pressure")
-        facts.append("Presión a la baja en precios históricos de mercado.")
-
-    return round(_clamp(score, 20.0, 95.0), 1), rules, facts
-
-
 def _score_single_rotation(
     rot_id: str,
     label: str,
@@ -321,21 +263,19 @@ def _score_single_rotation(
     crops_cat: dict[str, dict],
     climate: ClimateMetrics,
     soil: SoilRotationMetrics,
-    market: MarketMetrics,
 ) -> ScoredRotation:
-    """Evalúa una rotación individual y devuelve el ScoredRotation con sus 4 puntajes y facts."""
+    """Evalúa una rotación individual y devuelve el ScoredRotation con sus puntajes y facts."""
     soil_score, soil_rules, soil_facts = _score_soil_dimension(sequence, crops_cat, soil)
     clim_score, clim_rules, clim_facts = _score_climate_dimension(sequence, crops_cat, climate)
-    mkt_score, mkt_rules, mkt_facts = _score_market_dimension(sequence, crops_cat, market)
 
     weights = PRIORITY_WEIGHTS[priority]
     total = round(
-        clim_score * weights["climate"] + soil_score * weights["soil"] + mkt_score * weights["market"],
+        clim_score * weights["climate"] + soil_score * weights["soil"],
         1,
     )
 
-    all_rules = list(dict.fromkeys(soil_rules + clim_rules + mkt_rules))
-    all_facts = list(dict.fromkeys(soil_facts + clim_facts + mkt_facts))
+    all_rules = list(dict.fromkeys(soil_rules + clim_rules))
+    all_facts = list(dict.fromkeys(soil_facts + clim_facts))
 
     return ScoredRotation(
         id=rot_id,
@@ -345,7 +285,6 @@ def _score_single_rotation(
         scores=DimensionScores(
             climate=clim_score,
             soil=soil_score,
-            market=mkt_score,
             total=total,
         ),
         rules_applied=all_rules,
@@ -357,7 +296,6 @@ def score_rotations(
     priority: Priority,
     climate: ClimateMetrics,
     soil: SoilRotationMetrics,
-    market: MarketMetrics,
 ) -> list[ScoredRotation]:
     """
     Función orquestadora del motor de puntuación (Scoring Engine).
@@ -382,7 +320,6 @@ def score_rotations(
         crops_cat=crops_cat,
         climate=climate,
         soil=soil,
-        market=market,
     )
 
     # 2. Evaluar todas las plantillas candidatas
@@ -404,7 +341,6 @@ def score_rotations(
             crops_cat=crops_cat,
             climate=climate,
             soil=soil,
-            market=market,
         )
         candidate_scores.append((scored.scores.total, tpl, seq))
 
@@ -424,7 +360,6 @@ def score_rotations(
         crops_cat=crops_cat,
         climate=climate,
         soil=soil,
-        market=market,
     )
 
     rot_02 = _score_single_rotation(
@@ -436,7 +371,6 @@ def score_rotations(
         crops_cat=crops_cat,
         climate=climate,
         soil=soil,
-        market=market,
     )
 
     # Siempre devuelve 3: la actual + 2 sugeridas

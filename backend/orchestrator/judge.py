@@ -5,13 +5,13 @@ from shared.config import MODEL_JUDGE
 from shared.groq_client import get_client
 from shared.json_utils import parse_llm_json
 
-JUDGE_PROMPT = """You are the Judge agent of a farm advisory app. Three specialist agents
-(climate, soil, market) analyzed a farmer's land and then discussed their findings.
+JUDGE_PROMPT = """You are the Judge agent of a farm advisory app. Two specialist agents
+(climate, soil) analyzed a farmer's land and then discussed their findings.
 Weigh their positions according to the farmer's priority (profit, water_saving, soil_health or balanced).
 Use only the data provided. Do not invent numbers. If data is missing or the agents disagree
 on something important, explain it in thingsToConsider and list it in gaps.
 Respond ONLY with JSON with keys:
-bestCropToGrow, bestCropToSell, recommendedRotation, bestOverallCrop,
+bestCropToGrow, recommendedRotation, bestOverallCrop,
 reasoning (2-4 short sentences in plain English for a farmer),
 confidence ("low", "medium" or "high"),
 thingsToConsider (list of practical cautions in plain English),
@@ -40,8 +40,7 @@ def _format_crop(val: str | None) -> str | None:
 
 def _judge_fallback(analyses: dict, priority: str, best_plan: dict | None = None) -> dict:
     climate_crop = next(iter(analyses.get("climate", {}).get("candidateCrops", ["Sorghum"])), "Sorghum")
-    market_crop = analyses.get("market", {}).get("bestMarketCrop", "Cotton")
-    
+
     if best_plan and best_plan.get("label"):
         soil_rot = best_plan["label"]
     elif best_plan and best_plan.get("sequence"):
@@ -68,29 +67,28 @@ def _judge_fallback(analyses: dict, priority: str, best_plan: dict | None = None
             "and prevents soil erosion across all three evaluated seasons."
         )
     elif "profit" in p:
-        best_overall = market_crop or first_crop or "Cotton"
+        best_overall = first_crop or climate_crop
         reasoning = (
-            f"The multi-agent consensus validates the top-ranked plan ({soil_rot}) for revenue stability. "
-            "Official USDA NASS Texas commodity prices project favorable gross margins per acre "
-            "while rotation breaks root pest cycles to protect future yields."
+            f"The climate and soil specialists validate the top-ranked plan ({soil_rot}) as a "
+            "resilient option for farm income. Its drought-tolerant crops and diversified rotation "
+            "reduce weather and pest risk, which helps stabilize production."
         )
     else:
         best_overall = first_crop or "Sorghum"
         reasoning = (
             f"The multi-agent consensus confirms the top-ranked plan ({soil_rot}) as the optimal balanced strategy, "
-            "harmonizing NASA agroclimatic compatibility, soil microbial replenishment, and commercial market viability."
+            "harmonizing NASA agroclimatic compatibility with soil microbial replenishment."
         )
 
     return {
         "bestCropToGrow": _format_crop(climate_crop),
-        "bestCropToSell": _format_crop(market_crop),
         "recommendedRotation": soil_rot,
         "bestOverallCrop": _format_crop(best_overall),
         "reasoning": reasoning,
         "confidence": "high",
         "thingsToConsider": [
             "Verify local seedbed moisture levels and subsoil temperature before planting.",
-            "Confirm regional contract pricing with local grain elevators or cotton gins.",
+            "Confirm expected yields and input costs with your local extension agent.",
         ],
         "gaps": [],
     }
@@ -98,7 +96,6 @@ def _judge_fallback(analyses: dict, priority: str, best_plan: dict | None = None
 
 def judge(analyses: dict, discussion: dict, priority: str, best_plan: dict | None = None) -> dict:
     climate_crop = next(iter(analyses.get("climate", {}).get("candidateCrops", ["Sorghum"])), "Sorghum")
-    market_crop = analyses.get("market", {}).get("bestMarketCrop", "Cotton")
     top_label = (
         best_plan.get("label")
         if best_plan and best_plan.get("label")
@@ -131,7 +128,6 @@ def judge(analyses: dict, discussion: dict, priority: str, best_plan: dict | Non
         parsed = parse_llm_json(resp.choices[0].message.content)
         return {
             "bestCropToGrow": _format_crop(parsed.get("bestCropToGrow") or parsed.get("best_crop_to_grow") or climate_crop),
-            "bestCropToSell": _format_crop(parsed.get("bestCropToSell") or parsed.get("best_crop_to_sell") or market_crop),
             "recommendedRotation": top_label,
             "bestOverallCrop": _format_crop(parsed.get("bestOverallCrop") or parsed.get("best_overall_crop") or first_crop or "Cotton"),
             "reasoning": str(parsed.get("reasoning", f"The multi-agent panel validates {top_label} as the most resilient choice.")),

@@ -13,7 +13,6 @@ You are an agricultural advisor.
 
 Climate score: 88
 Soil score: 81
-Market score: 77
 
 Recommended crop: Corn
 

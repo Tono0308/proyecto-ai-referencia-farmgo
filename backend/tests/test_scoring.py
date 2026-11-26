@@ -4,16 +4,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.contracts import (
+from app.contracts import (  # noqa: E402
     ClimateMetrics,
-    CropId,
-    CropMarket,
-    MarketMetrics,
     Priority,
     ScoredRotation,
 )
-from app.services.scoring_service import score_rotations
-from app.services.soil_service import get_soil_rotation_metrics
+from app.services.scoring_service import score_rotations  # noqa: E402
+from app.services.soil_service import get_soil_rotation_metrics  # noqa: E402
 
 
 def _sample_climate() -> ClimateMetrics:
@@ -27,27 +24,11 @@ def _sample_climate() -> ClimateMetrics:
     )
 
 
-def _sample_market() -> MarketMetrics:
-    return MarketMetrics(
-        crops={
-            CropId.corn: CropMarket(price=4.8, typical_yield=130.0, revenue_per_acre=624.0, price_trend="flat"),
-            CropId.cotton: CropMarket(price=0.72, typical_yield=650.0, revenue_per_acre=468.0, price_trend="down"),
-            CropId.sorghum: CropMarket(price=9.2, typical_yield=60.0, revenue_per_acre=309.0, price_trend="up"),
-            CropId.soybean: CropMarket(price=11.5, typical_yield=35.0, revenue_per_acre=402.5, price_trend="up"),
-            CropId.wheat: CropMarket(price=6.1, typical_yield=38.0, revenue_per_acre=231.8, price_trend="flat"),
-            CropId.peanut: CropMarket(price=0.28, typical_yield=3200.0, revenue_per_acre=896.0, price_trend="up"),
-            CropId.oats_cover: CropMarket(),
-            CropId.forage_grass: CropMarket(),
-        }
-    )
-
-
 def test_score_rotations_returns_exactly_three():
     soil = get_soil_rotation_metrics(33.5779, -101.8552)
     climate = _sample_climate()
-    market = _sample_market()
 
-    rotations = score_rotations(Priority.water_saving, climate, soil, market)
+    rotations = score_rotations(Priority.water_saving, climate, soil)
 
     assert len(rotations) == 3
     for r in rotations:
@@ -56,14 +37,11 @@ def test_score_rotations_returns_exactly_three():
         assert 0.0 <= r.scores.total <= 100.0
         assert 0.0 <= r.scores.climate <= 100.0
         assert 0.0 <= r.scores.soil <= 100.0
-        assert 0.0 <= r.scores.market <= 100.0
         assert len(r.facts) > 0
 
-    # Primera debe ser la actual
     assert rotations[0].id == "current"
     assert rotations[0].is_current is True
 
-    # Siguientes dos deben ser sugerencias
     assert rotations[1].id == "rot_01"
     assert rotations[1].is_current is False
     assert rotations[2].id == "rot_02"
@@ -73,12 +51,10 @@ def test_score_rotations_returns_exactly_three():
 def test_priority_weights_change_ranking_and_scores():
     soil = get_soil_rotation_metrics(33.5779, -101.8552)
     climate = _sample_climate()
-    market = _sample_market()
 
-    res_water = score_rotations(Priority.water_saving, climate, soil, market)
-    res_profit = score_rotations(Priority.profit, climate, soil, market)
+    res_water = score_rotations(Priority.water_saving, climate, soil)
+    res_profit = score_rotations(Priority.profit, climate, soil)
 
-    # Los totales calculados cambian según los pesos de la prioridad
     water_sug_total = res_water[1].scores.total
     profit_sug_total = res_profit[1].scores.total
     assert water_sug_total != profit_sug_total

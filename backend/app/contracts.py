@@ -39,13 +39,13 @@ class Priority(str, Enum):
 # Pesos por prioridad (propuesta inicial; ajustar en la reunión de arranque).
 # Cada fila debe sumar 1.0.
 PRIORITY_WEIGHTS: dict[Priority, dict[str, float]] = {
-    Priority.profit:       {"climate": 0.25, "soil": 0.15, "market": 0.60},
-    # water_saving: clima pesa 0.65 — sustentado por USDA-NRCS y FAO:
+    Priority.profit:       {"climate": 0.45, "soil": 0.55},
+    # water_saving: clima pesa 0.75 — sustentado por USDA-NRCS y FAO:
     # en regiones con < 500 mm/año la tolerancia hídrica debe primar
-    # sobre la salud de suelo y el mercado en la selección de cultivos.
-    Priority.water_saving: {"climate": 0.65, "soil": 0.20, "market": 0.15},
-    Priority.soil_health:  {"climate": 0.20, "soil": 0.60, "market": 0.20},
-    Priority.balanced:     {"climate": 0.35, "soil": 0.35, "market": 0.30},
+    # sobre la salud de suelo en la selección de cultivos.
+    Priority.water_saving: {"climate": 0.75, "soil": 0.25},
+    Priority.soil_health:  {"climate": 0.25, "soil": 0.75},
+    Priority.balanced:     {"climate": 0.50, "soil": 0.50},
 }
 
 
@@ -117,28 +117,12 @@ class SoilRotationMetrics(BaseModel):
     gaps: list[str] = Field(default_factory=list)
 
 
-class CropMarket(BaseModel):
-    price: Optional[float] = None
-    price_unit: Optional[str] = None          # ej. "USD/bushel"
-    typical_yield: Optional[float] = None
-    yield_unit: Optional[str] = None          # ej. "bushels/acre"
-    price_trend: Optional[Literal["up", "flat", "down"]] = None
-    revenue_per_acre: Optional[float] = None  # USD/acre, ingreso bruto estimado
-
-
-class MarketMetrics(BaseModel):
-    """Módulo del integrante 4. Fuente: USDA NASS QuickStats."""
-    crops: dict[CropId, CropMarket]
-    gaps: list[str] = Field(default_factory=list)
-
-
 # ---------------------------------------------------------------------------
 # Motor de puntuación (código, integrante 3) y modelo de lenguaje (integrante 1)
 # ---------------------------------------------------------------------------
 class DimensionScores(BaseModel):
     climate: float = Field(ge=0, le=100)
     soil: float = Field(ge=0, le=100)
-    market: float = Field(ge=0, le=100)
     total: float = Field(ge=0, le=100)  # suma ponderada según PRIORITY_WEIGHTS
 
 
@@ -201,7 +185,6 @@ class AgentDiscussionSummary(BaseModel):
 
 class FarmerVerdict(BaseModel):
     best_crop_to_grow: Optional[str] = None
-    best_crop_to_sell: Optional[str] = None
     recommended_rotation: Optional[str] = None
     best_overall_crop: Optional[str] = None
     reasoning: str
@@ -214,7 +197,6 @@ class FarmerVerdict(BaseModel):
 class MultiAgentReport(BaseModel):
     climate: AgentAnalysisSummary
     soil: AgentAnalysisSummary
-    market: AgentAnalysisSummary
     discussion: dict[str, AgentDiscussionSummary]
     verdict: FarmerVerdict
 
@@ -240,17 +222,12 @@ class SoilRotationModule(Protocol):     # integrante 3
     def get_soil_rotation_metrics(self, lat: float, lon: float) -> SoilRotationMetrics: ...
 
 
-class MarketModule(Protocol):           # integrante 4
-    def get_market_metrics(self, crop_ids: list[CropId]) -> MarketMetrics: ...
-
-
 class ScoringEngine(Protocol):          # integrante 3
     def score_rotations(
         self,
         priority: Priority,
         climate: ClimateMetrics,
         soil: SoilRotationMetrics,
-        market: MarketMetrics,
     ) -> list[ScoredRotation]: ...      # siempre 3: la actual + 2 sugeridas
 
 

@@ -72,11 +72,9 @@ def test_recommend_with_point():
     agent_report = MultiAgentReport(
         climate=AgentAnalysisSummary(status="complete", score=80, recommendation="Sorghum"),
         soil=AgentAnalysisSummary(status="complete", score=75, recommendation="Sorghum → Soybean"),
-        market=AgentAnalysisSummary(status="complete", score=65, recommendation="Cotton"),
         discussion={},
         verdict=FarmerVerdict(
             best_crop_to_grow="Sorghum",
-            best_crop_to_sell="Cotton",
             recommended_rotation="Sorghum → Soybean",
             reasoning="Sorghum fits the climate results. Check local soil conditions before planting.",
             confidence="medium",
@@ -128,12 +126,3 @@ def test_unknown_farm_is_404():
 def test_missing_farm_and_point_is_422():
     r = client.post("/recommend", json={"priority": "Balanced"})
     assert r.status_code == 422
-
-def test_market_default_returns_all_crops_with_data():
-    r = client.get("/market")
-    assert r.status_code == 200
-    body = r.json()
-    assert set(body["crops"]) == {
-        "corn", "cotton", "sorghum", "soybean", "wheat", "peanut", "oats_cover"
-    }
-    assert all(c["revenue_per_acre"] > 0 for c in body["crops"].values())

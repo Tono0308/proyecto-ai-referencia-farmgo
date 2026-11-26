@@ -17,9 +17,9 @@ export function rotationName(crops: CropId[]): string {
 
 export const PRIORITIES: { id: Priority; label: string; hint: string }[] = [
   { id: "Water Saving", label: "Save water", hint: "Favor crops that handle dry conditions" },
-  { id: "Profit", label: "Improve farm income", hint: "Give market potential more weight" },
+  { id: "Profit", label: "Improve farm income", hint: "Favor reliable climate and soil conditions" },
   { id: "Soil Health", label: "Protect the soil", hint: "Favor soil health and ground cover" },
-  { id: "Balanced", label: "Balance priorities", hint: "Consider water, soil, and market" },
+  { id: "Balanced", label: "Balance priorities", hint: "Consider water and soil together" },
 ];
 
 export function priorityLabel(id: Priority): string {

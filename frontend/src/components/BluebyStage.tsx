@@ -11,10 +11,6 @@ function useTypewriter(text: string, interval = 22) {
   const done = instant || count >= text.length;
 
   useEffect(() => {
-    if (instant) {
-      setState({ forText: text, count: text.length });
-      return;
-    }
     if (done) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = setInterval(() => {

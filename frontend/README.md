@@ -25,8 +25,7 @@ for the selected priority. The crop question loads its options from `data/crops.
 already grows crops, those crop IDs are sent with the recommendation request and used for the
 current-crop baseline; the app then looks for a crop to rotate in from a different plant family.
 
-Soil scores use draft crop-rotation traits, not measurements from the selected field. Market scores
-use Texas-wide USDA NASS data where available and do not include production costs. If NASA POWER is
+Soil scores use draft crop-rotation traits, not measurements from the selected field. If NASA POWER is
 unavailable, the app clearly falls back to saved Lubbock examples. Crop profiles are still a draft,
 so results are not farm-specific agronomic advice. The Next.js server proxies API requests, so the
 browser does not need direct access to the backend. Set `FARMGO_API_URL` if the backend is
